@@ -410,13 +410,35 @@ const recBtn=document.querySelector('#recordBtn'),stopBtn=document.querySelector
 function stopRec(){if(recording&&recording.state!=='inactive')recording.stop();if(recordTimer)clearTimeout(recordTimer);recBtn.disabled=false;stopBtn.disabled=true}
 recBtn.onclick=()=>{const stream=renderer.domElement.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';if(!MediaRecorder.isTypeSupported(mime)){recStatus.textContent='इस ब्राउज़र में WebM रिकॉर्डिंग सपोर्ट उपलब्ध नहीं है।';return}chunks=[];try{recording=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000})}catch(err){recStatus.textContent='रिकॉर्डर शुरू नहीं हो पाया: '+err.message;return}recording.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recording.onstop=()=>{const blob=new Blob(chunks,{type:mime});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='my-3d-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);recStatus.textContent='रिकॉर्डिंग तैयार है। डाउनलोड हुई WebM फाइल को बाद में MP4 में बदला जा सकता है।'};recording.start();recBtn.disabled=true;stopBtn.disabled=false;recStatus.textContent='रिकॉर्डिंग चल रही है… 10 सेकंड बाद अपने आप रुकेगी।';recordTimer=setTimeout(stopRec,10000)};
 stopBtn.onclick=stopRec;
-// Restore last uploaded files automatically after page scripts are ready.
+// Restore in dependency order: wait until Remy is fully loaded before importing its motion ZIP.
+function waitForMainModel(timeoutMs=120000){
+ return new Promise(resolve=>{
+  const started=Date.now();
+  const check=()=>{
+   if(modelRoot&&mixer){resolve(true);return}
+   if(Date.now()-started>=timeoutMs){resolve(false);return}
+   setTimeout(check,200);
+  };
+  check();
+ });
+}
 (async()=>{
  const status=document.querySelector('#modelStatus');
  const modelRestored=await restoreStudioFile('modelFile','mainModel');
- if(modelRestored)status.textContent='पिछला Remy मॉडल अपने आप Restore हो रहा है…';
- const zipRestored=await restoreStudioFile('animationZipFile','motionZip');
- if(zipRestored)document.querySelector('#animationZipStatus').textContent='पिछली Animation ZIP अपने आप Restore/Import हो रही है…';
+ if(modelRestored){
+  status.textContent='पिछला Remy मॉडल Restore हो रहा है…';
+  const ready=await waitForMainModel();
+  if(ready){
+   status.textContent='Remy Restore हो गया। अब Motion ZIP Import हो रही है…';
+   const zipRestored=await restoreStudioFile('animationZipFile','motionZip');
+   if(zipRestored)document.querySelector('#animationZipStatus').textContent='पिछली Animation ZIP अपने आप Import हो रही है…';
+  }else{
+   status.textContent='Remy मॉडल Restore नहीं हो पाया। एक बार Remy.fbx चुनें; फिर ZIP अपने आप Import होगी।';
+  }
+ }else{
+  // If no saved model exists, don't attempt ZIP import because it requires the Remy rig.
+  document.querySelector('#animationZipStatus').textContent='पहले Remy.fbx अपलोड करें; उसके बाद ZIP चुनें।';
+ }
  await restoreStudioFile('modelFile2','secondModel');
 })();
 </script>
