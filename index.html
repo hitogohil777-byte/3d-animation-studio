@@ -116,7 +116,7 @@ function buildVillageComedy(){
   villageFarmer=modelRoot;
   villageFarmer.visible=true;
   villageFarmer.position.set(-1.2,0,.2);
-  villageFarmer.rotation.set(0,Math.PI,0);
+  villageFarmer.rotation.set(0,0,0);
  }else{
   villageFarmer=new THREE.Group();villageScene.add(villageFarmer);villageFarmer.position.set(-1.2,0,.2);
   villageMesh(villageFarmer,new THREE.CylinderGeometry(.32,.42,.9,16),0xd34d28,0,1.05,0);
@@ -137,6 +137,13 @@ function buildVillageComedy(){
  villageMesh(villageScene,new THREE.CylinderGeometry(.22,.22,.04,24),0xe8e5dc,-1.35,.05,1.1);
  villageMesh(villageScene,new THREE.SphereGeometry(.15,16,10),0xd8a14a,-1.35,.08,1.1,1.3,.25,1.1);
  camera.position.set(4.5,3.2,7.8);controls.target.set(0,1,0);controls.update();
+ // Start a usable in-place motion instead of leaving Remy in the imported T-pose.
+ if(mixer&&loadedClips.length){
+  const preferred=loadedClips.find(c=>/idle|walk|standing|breath|run/i.test(c.name||''))||loadedClips[0];
+  if(activeAction)activeAction.stop();
+  activeAction=mixer.clipAction(preferred);
+  activeAction.reset().fadeIn(.25).play();
+ }
  villageStart=performance.now();villageActive=true;
  document.querySelector('#villageComedyStatus').textContent='3D कहानी चल रही है। अब Record 55 sec दबाकर वीडियो रिकॉर्ड करें।';
 }
