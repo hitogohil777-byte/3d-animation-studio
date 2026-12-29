@@ -95,7 +95,7 @@ function keepModelAboveFloor(root){
   root.updateMatrixWorld(true);
  }
 }
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(!modelRoot){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
+let floorCheckFrame=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(modelRoot&&++floorCheckFrame%3===0)keepModelAboveFloor(modelRoot);if(modelRoot2&&floorCheckFrame%3===0)keepModelAboveFloor(modelRoot2);if(!modelRoot){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
 function setCamera(wide=false){camera.position.set(0,wide?3.1:2.2,wide?8.5:6.5);controls.target.set(0,1.15,0);controls.update()}
 document.querySelector('#mixamoOpen').onclick=()=>window.open('https://www.mixamo.com/#/','_blank','noopener');document.querySelector('#mixamoGuide').onclick=()=>{const h=document.querySelector('#mixamoHelp');h.hidden=!h.hidden};
 document.querySelector('#frontBtn').onclick=()=>setCamera(false);document.querySelector('#wideBtn').onclick=()=>setCamera(true);
