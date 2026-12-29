@@ -25,6 +25,13 @@
 <section class="card wide"><label>दूसरा 3D कैरेक्टर जोड़ें (.fbx / .glb / .gltf)</label><input id="modelFile2" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus2">दूसरा कैरेक्टर वैकल्पिक है। फाइल चुनने पर पहला और दूसरा कैरेक्टर साथ दिखेंगे।</div></section>
 <section class="card"><label>दूसरे कैरेक्टर की Animation</label><select id="animationSelect2" disabled><option>पहले दूसरा मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn2" disabled>▶ Play 2</button><button id="pauseBtn2" class="secondary" disabled>Ⅱ Pause 2</button></div></section>
 <section class="card"><label>Animation</label><select id="animationSelect" disabled><option>पहले मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn" disabled>▶ Play</button><button id="pauseBtn" class="secondary" disabled>Ⅱ Pause</button></div></section>
+<section class="card wide"><label>Story Timeline — सीन के Actions क्रम से चलाएँ</label>
+<div class="row"><select id="storyActionSelect"><option>पहले मॉडल और Animations लोड करें</option></select><input id="storyDuration" type="number" min="0.5" max="120" step="0.5" value="3" aria-label="Duration seconds" style="max-width:105px"></div>
+<div class="row" style="margin-top:8px"><button id="addStoryAction" class="secondary">＋ Action जोड़ें</button><button id="playStoryBtn">▶ Play Story</button></div>
+<div id="storyTimelineList" class="status">अभी Timeline खाली है। Action चुनकर जोड़ें।</div>
+<div class="row" style="margin-top:8px"><button id="stopStoryBtn" class="secondary">■ Stop Story</button><button id="clearStoryBtn" class="secondary">Clear Timeline</button></div>
+<div id="storyTimelineStatus" class="status">हर Action की Duration सेकंड में तय करें। Actions एक के बाद एक चलेंगे।</div>
+<div class="small">पहला संस्करण: Sequential playback और छोटे transition। Walk + Talk जैसी दो motions को एक साथ blend करना अगला अलग फीचर होगा।</div></section>
 <section class="card"><label>Camera</label><div class="row"><button id="frontBtn" class="secondary">Front</button><button id="wideBtn" class="secondary">Wide</button></div><div class="small" style="margin-top:8px">मॉडल को drag / pinch से भी नियंत्रित कर सकते हैं।</div></section>
 <section class="card"><label>Background</label><input id="bgColor" type="color" value="#202838"></section>
 <section class="card"><label>Lighting</label><select id="lightMode"><option value="studio">Studio Soft</option><option value="bright">Bright Day</option><option value="dramatic">Dramatic</option></select></section>
@@ -123,7 +130,57 @@ document.querySelector('#animationZipFile').onchange=async e=>{
   out.textContent=added+' Motion Import हुए।'+(failed.length?' समस्या: '+failed.join('; '):' सभी FBX सफलतापूर्वक पढ़े गए।');
  }catch(err){console.error(err);out.textContent='ZIP Import नहीं हुई: '+(err.message||'unknown error')}
 };
+
+const storyActionSelect=document.querySelector('#storyActionSelect');
+const storyDuration=document.querySelector('#storyDuration');
+const storyList=document.querySelector('#storyTimelineList');
+const storyStatus=document.querySelector('#storyTimelineStatus');
+let storyQueue=[],storyTimer=null,storyIndex=0,storyPlaying=false;
+function refreshStoryChoices(){
+ if(!storyActionSelect)return;
+ const keep=storyActionSelect.value;storyActionSelect.innerHTML='';
+ Object.keys(animationLibrary).forEach(key=>{const o=document.createElement('option');o.value='lib:'+key;o.textContent=animationLabels[key]||key;storyActionSelect.appendChild(o)});
+ loadedClips.forEach((clip,i)=>{const o=document.createElement('option');o.value='base:'+i;o.textContent=(clip.name||('Model Clip '+(i+1)))+' (Model)';storyActionSelect.appendChild(o)});
+ if(!storyActionSelect.options.length){storyActionSelect.innerHTML='<option value="">पहले Animations Import करें</option>';return}
+ if([...storyActionSelect.options].some(o=>o.value===keep))storyActionSelect.value=keep;
+}
+function getStoryClip(key){if(key.startsWith('lib:'))return animationLibrary[key.slice(4)]?.clip; if(key.startsWith('base:'))return loadedClips[Number(key.slice(5))];return null}
+function renderStoryQueue(){
+ if(!storyQueue.length){storyList.textContent='अभी Timeline खाली है। Action चुनकर जोड़ें।';return}
+ storyList.innerHTML='';
+ storyQueue.forEach((item,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #39465b';
+ const label=document.createElement('span');label.style.flex='1';label.textContent=(i+1)+'. '+item.label+' — '+item.duration+' sec';
+ const del=document.createElement('button');del.className='secondary';del.textContent='हटाएँ';del.style.width='auto';del.onclick=()=>{if(storyPlaying)stopStory();storyQueue.splice(i,1);renderStoryQueue()};row.append(label,del);storyList.appendChild(row)});
+}
+function addStoryAction(){
+ const key=storyActionSelect.value,clip=getStoryClip(key),duration=Math.max(.5,Math.min(120,Number(storyDuration.value)||3));
+ if(!clip){storyStatus.textContent='पहले कोई Animation चुनें।';return}
+ storyQueue.push({key,label:storyActionSelect.options[storyActionSelect.selectedIndex]?.text||key,duration});renderStoryQueue();storyStatus.textContent=storyQueue.length+' Actions Timeline में हैं।';
+}
+function stopStory(){
+ storyPlaying=false;if(storyTimer)clearTimeout(storyTimer);storyTimer=null;
+ if(activeAction){activeAction.fadeOut(.15);activeAction.stop()}
+ document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story रोक दी गई।';
+}
+function playStoryStep(){
+ if(!storyPlaying)return;
+ if(storyIndex>=storyQueue.length){storyPlaying=false;storyTimer=null;document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story Timeline पूरी हो गई।';return}
+ const item=storyQueue[storyIndex],clip=getStoryClip(item.key);
+ if(!clip){storyStatus.textContent='एक Animation उपलब्ध नहीं है: '+item.label;stopStory();return}
+ if(activeAction){activeAction.fadeOut(.18)}
+ activeAction=mixer.clipAction(clip);activeAction.reset();activeAction.enabled=true;activeAction.setLoop(THREE.LoopRepeat,Infinity);activeAction.fadeIn(.18).play();
+ if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);else animSel.value=String(Number(item.key.slice(5)));
+ storyStatus.textContent='चल रहा है: '+(storyIndex+1)+'/'+storyQueue.length+' — '+item.label+' ('+item.duration+' sec)';
+ storyIndex++;storyTimer=setTimeout(playStoryStep,item.duration*1000);
+}
+document.querySelector('#addStoryAction').onclick=addStoryAction;
+document.querySelector('#playStoryBtn').onclick=()=>{if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy कैरेक्टर लोड करें।';return}if(!storyQueue.length){storyStatus.textContent='पहले Timeline में Actions जोड़ें।';return}if(storyTimer)clearTimeout(storyTimer);if(activeAction)activeAction.stop();storyIndex=0;storyPlaying=true;document.querySelector('#playStoryBtn').disabled=true;playStoryStep()};
+document.querySelector('#stopStoryBtn').onclick=stopStory;
+document.querySelector('#clearStoryBtn').onclick=()=>{stopStory();storyQueue=[];renderStoryQueue();storyStatus.textContent='Timeline साफ़ कर दी गई।'};
+refreshStoryChoices();
+
 function refreshAnimationOptions(){
+ refreshStoryChoices();
  const current=animSel.value;animSel.innerHTML='';
  Object.keys(animationLibrary).forEach(key=>{const op=document.createElement('option');op.value=key;op.textContent=animationLabels[key]||key;animSel.appendChild(op)});
  if(!Object.keys(animationLibrary).length){animSel.innerHTML='<option>पहले Animation FBX जोड़ें</option>';animSel.disabled=true;return}
