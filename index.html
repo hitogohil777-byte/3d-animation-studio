@@ -213,6 +213,7 @@ function refreshStoryChoices(){
  refreshComboChoices();
  if(!storyActionSelect)return;
  const keep=storyActionSelect.value;storyActionSelect.innerHTML='';
+ if(Object.keys(animationLibrary).length){const comboOption=document.createElement('option');comboOption.value='combo';comboOption.textContent='Combined Motion (Base + Upper Body)';storyActionSelect.appendChild(comboOption)}
  Object.keys(animationLibrary).forEach(key=>{const o=document.createElement('option');o.value='lib:'+key;o.textContent=animationLabels[key]||key;storyActionSelect.appendChild(o)});
  loadedClips.forEach((clip,i)=>{const o=document.createElement('option');o.value='base:'+i;o.textContent=(clip.name||('Model Clip '+(i+1)))+' (Model)';storyActionSelect.appendChild(o)});
  if(!storyActionSelect.options.length){storyActionSelect.innerHTML='<option value="">पहले Animations Import करें</option>';return}
@@ -227,14 +228,30 @@ function renderStoryQueue(){
  const del=document.createElement('button');del.className='secondary';del.textContent='हटाएँ';del.style.width='auto';del.onclick=()=>{if(storyPlaying)stopStory();storyQueue.splice(i,1);renderStoryQueue()};row.append(label,del);storyList.appendChild(row)});
 }
 function addStoryAction(){
- const key=storyActionSelect.value,clip=getStoryClip(key),duration=Math.max(.5,Math.min(120,Number(storyDuration.value)||3));
- if(!clip){storyStatus.textContent='पहले कोई Animation चुनें।';return}
- storyQueue.push({key,label:storyActionSelect.options[storyActionSelect.selectedIndex]?.text||key,duration});renderStoryQueue();storyStatus.textContent=storyQueue.length+' Actions Timeline में हैं।';
+ const key=storyActionSelect.value,duration=Math.max(.5,Math.min(120,Number(storyDuration.value)||3));
+ const label=storyActionSelect.options[storyActionSelect.selectedIndex]?.text||key;
+ if(key==='combo'){
+  if(!animationLibrary[comboBase.value]||!animationLibrary[comboUpper.value]){storyStatus.textContent='पहले Combined Motion में Base और Upper Body चुनें।';return}
+  storyQueue.push({key:'combo',baseKey:comboBase.value,upperKey:comboUpper.value,label:label+' — '+(animationLabels[comboBase.value]||comboBase.value)+' + '+(animationLabels[comboUpper.value]||comboUpper.value),duration});
+ }else{
+  const clip=getStoryClip(key);if(!clip){storyStatus.textContent='पहले कोई Animation चुनें।';return}
+  storyQueue.push({key,label,duration});
+ }
+ renderStoryQueue();storyStatus.textContent=storyQueue.length+' Actions Timeline में हैं।';
 }
 function startStoryClip(item){
+ mixer.stopAllAction();mixer.timeScale=1;
+ if(item.key==='combo'){
+  const baseSource=animationLibrary[item.baseKey]?.clip,upperSource=animationLibrary[item.upperKey]?.clip;
+  if(!baseSource||!upperSource)throw new Error('Combined Motion की फाइल उपलब्ध नहीं है।');
+  const base=splitMotionTracks(baseSource,'lower'),upper=splitMotionTracks(upperSource,'upper');
+  if(!base.tracks.length||!upper.tracks.length)throw new Error('Combined Motion के bone tracks match नहीं हुए।');
+  comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.enabled=true;comboBaseAction.setEffectiveTimeScale(1);comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
+  comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.enabled=true;comboUpperAction.setEffectiveTimeScale(1);comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
+  activeAction=comboBaseAction;return {tracks:base.tracks.length+upper.tracks.length,duration:Math.max(base.duration,upper.duration)};
+ }
  const clip=getStoryClip(item.key);
  if(!clip)throw new Error('Animation clip नहीं मिली: '+item.label);
- mixer.stopAllAction();mixer.timeScale=1;
  activeAction=mixer.clipAction(clip);activeAction.reset();activeAction.enabled=true;
  activeAction.setEffectiveTimeScale(1);activeAction.setEffectiveWeight(1);
  activeAction.setLoop(THREE.LoopRepeat,Infinity);activeAction.play();mixer.update(0.016);
