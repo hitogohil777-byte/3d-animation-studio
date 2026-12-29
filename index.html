@@ -14,6 +14,7 @@
 <div class="stage" id="stage"><div class="hint">उँगली से drag करके कैमरा घुमाएँ · pinch से zoom</div></div>
 <div class="panel">
 <section class="card wide"><label>अपना 3D कैरेक्टर लोड करें (.fbx / .glb / .gltf)</label><input id="modelFile" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus">अभी डेमो सीन दिख रहा है। FBX, GLB या GLTF मॉडल चुनें।</div></section>
+<section class="card wide"><label>एक साथ पूरी Animation ZIP Import करें</label><input id="animationZipFile" type="file" accept=".zip,application/zip"><div class="status" id="animationZipStatus">अपनी ZIP चुनें। Studio अंदर की सभी FBX फाइलें अलग-अलग Motion के रूप में जोड़ेगा।</div></section>
 <section class="card wide"><label>Animation Library — हर Action की FBX अलग अपलोड करें</label>
 <div class="small">हर नाम के सामने उसी प्रकार की Mixamo FBX चुनें। अपलोड होते ही वह Remy की Animation List में जुड़ जाएगी।</div>
 <div class="status" id="animationLibraryStatus">पहले Remy कैरेक्टर लोड करें, फिर नीचे Idle, Walk, Run आदि की फाइलें जोड़ें।</div>
@@ -38,6 +39,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import JSZip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 const stage=document.querySelector('#stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#202838');
 const camera=new THREE.PerspectiveCamera(38,1,0.1,100);camera.position.set(0,2.2,6.5);
@@ -72,7 +74,7 @@ document.querySelector('#modelFile').onchange=async e=>{const file=e.target.file
 animSel.onchange=()=>{if(!mixer||!modelRoot)return;if(activeAction)activeAction.stop();const item=animationLibrary[animSel.value];const clip=item?item.clip:loadedClips[Number(animSel.value)];if(clip){activeAction=mixer.clipAction(clip);activeAction.reset().play()}};
 const animationLibraryStatus=document.querySelector('#animationLibraryStatus');
 const animationLibrary={};
-const animationLabels={idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',fight:'Fight',talk:'Talk'};
+const animationLabels={idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',fight:'Fight',talk:'Talk',talkone:'Talking — One Hand',talktwo:'Talking — Two Hands',punch:'Punching',kick:'Kicking',fall:'Falling',fallflat:'Fall Flat',stumble:'Stumble Backwards',wave:'Waving',dance:'Hip Hop Dancing'};
 function remapMixamoClip(sourceClip){
  const targetBones=[];modelRoot.traverse(o=>{if(o.isBone)targetBones.push(o)});
  const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^mixamorig/,'');
@@ -89,6 +91,38 @@ function remapMixamoClip(sourceClip){
  clip.tracks=clip.tracks.filter(t=>targetBones.some(b=>t.name.startsWith(b.name+'.')));
  return {clip,unmatched};
 }
+document.querySelector('#animationZipFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const out=document.querySelector('#animationZipStatus');
+ if(!modelRoot||!mixer){out.textContent='पहले Remy.fbx कैरेक्टर लोड करें, फिर ZIP चुनें।';return}
+ out.textContent='ZIP खोली जा रही है…';
+ try{
+  const zip=await JSZip.loadAsync(file);
+  const entries=Object.values(zip.files).filter(x=>!x.dir&&x.name.toLowerCase().endsWith('.fbx'));
+  if(!entries.length){out.textContent='ZIP में कोई FBX फाइल नहीं मिली।';return}
+  let done=0,added=0,failed=[];
+  for(const entry of entries){
+   try{
+    const data=await entry.async('arraybuffer');
+    const root=new FBXLoader().parse(data,'');
+    const source=(root.animations||[])[0];
+    if(!source){failed.push(entry.name+' (clip नहीं मिली)');done++;continue}
+    const result=remapMixamoClip(source);
+    if(!result.clip.tracks.length){failed.push(entry.name+' (Remy bone match नहीं)');done++;continue}
+    const base=entry.name.split('/').pop().replace(/\.fbx$/i,'').toLowerCase();
+    let key=base.replace(/[^a-z0-9]+/g,'');
+    if(/walk/.test(key))key='walk';else if(/idle|stand/.test(key))key='idle';else if(/run/.test(key))key='run';else if(/jump/.test(key))key='jump';else if(/talk|shtalking|dhtalking/.test(key))key=key.includes('dh')?'talktwo':'talkone';else if(/punch|boxing/.test(key))key='punch';else if(/kick/.test(key))key='kick';else if(/fallflat|falling|stumble/.test(key))key=key.includes('stumble')?'stumble':key.includes('flat')?'fallflat':'fall';else if(/wave/.test(key))key='wave';else if(/dance/.test(key))key='dance';
+    const nice=base.replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+    animationLibrary[key]={clip:result.clip,file:entry.name};
+    if(!animationLabels[key])animationLabels[key]=nice;
+    added++;
+   }catch(err){failed.push(entry.name+' ('+(err.message||'parse error')+')')}
+   done++;
+  }
+  refreshAnimationOptions();
+  out.textContent=added+' Motion Import हुए।'+(failed.length?' समस्या: '+failed.join('; '):' सभी FBX सफलतापूर्वक पढ़े गए।');
+ }catch(err){console.error(err);out.textContent='ZIP Import नहीं हुई: '+(err.message||'unknown error')}
+};
 function refreshAnimationOptions(){
  const current=animSel.value;animSel.innerHTML='';
  Object.keys(animationLibrary).forEach(key=>{const op=document.createElement('option');op.value=key;op.textContent=animationLabels[key]||key;animSel.appendChild(op)});
