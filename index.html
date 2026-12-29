@@ -280,7 +280,12 @@ function playStoryStep(){
  const item=storyQueue[storyIndex];
  try{const clip=startStoryClip(item);storyStatus.textContent='चल रहा है: '+(storyIndex+1)+'/'+storyQueue.length+' — '+item.label+' · '+clip.tracks.length+' bone tracks · '+item.duration+' sec';}
  catch(err){storyStatus.textContent='Playback Error: '+err.message;stopStory();return}
- storyIndex++;storyTimer=setTimeout(playStoryStep,item.duration*1000);
+ storyIndex++;
+ // Start the next action before this one ends so the two motions overlap during the fade.
+ const hasNext=storyIndex<storyQueue.length;
+ const fadeWindow=hasNext?Math.min(STORY_FADE_SECONDS,Math.max(0.12,item.duration*0.3)):0;
+ const waitMs=Math.max(100,(item.duration-fadeWindow)*1000);
+ storyTimer=setTimeout(playStoryStep,waitMs);
 }
 document.querySelector('#previewStoryAction').onclick=()=>{
  if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy मॉडल लोड करें।';return}
