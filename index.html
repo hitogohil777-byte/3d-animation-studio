@@ -278,20 +278,20 @@ function startStoryClip(item){
   if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);
   else if(item.key.startsWith('base:'))animSel.value=String(Number(item.key.slice(5)));
  }
- // Keep playback at a fixed 1x rate; fade weights only, never time-warp.
- next.forEach(action=>{
+ // Cross-fade with time-warping: match the outgoing and incoming clip
+ // playback rates during the overlap instead of simply fading their weights.
+ next.forEach((action,index)=>{
   action.stopWarping();action.stopFading();action.reset();action.enabled=true;action.setEffectiveTimeScale(1);
-  action.setEffectiveWeight(0);action.setLoop(THREE.LoopRepeat,Infinity);
-  action.fadeIn(STORY_FADE_SECONDS);action.play();
+  action.setEffectiveWeight(1);action.setLoop(THREE.LoopRepeat,Infinity);
+  if(index===0&&previous.length){
+   action.crossFadeFrom(previous[0],STORY_FADE_SECONDS,false);
+  }else{
+   action.fadeIn(STORY_FADE_SECONDS);
+  }
+  action.play();
  });
- // Stop outgoing actions after fading. Leaving faded actions running can
- // accumulate hidden mixer work and make playback progressively slower.
- previous.forEach(action=>{
-  action.stopWarping();action.fadeOut(STORY_FADE_SECONDS);
-  setTimeout(()=>{
-   if(!storyActiveActions.includes(action))action.stop();
-  },Math.ceil(STORY_FADE_SECONDS*1000)+80);
- });
+ // In Combined Motion, fade any second outgoing layer as well.
+ previous.slice(1).forEach(action=>action.fadeOut(STORY_FADE_SECONDS));
  storyActiveActions=next;
  return clipInfo;
 }
