@@ -9,7 +9,7 @@
 <body>
 <header><h1>2D Story Animation Studio <span style="font-size:10px;color:#91b8ff">ENGINE 0.1</span></h1><p>Layer-based 2D scene, camera movement, timeline, audio and video recording.</p></header>
 <main class="wrap">
-<div class="notice"><b>ईमानदार स्थिति:</b> यह नया 2D engine foundation है। यह अभी AI से चित्र/कैरेक्टर नहीं बनाता और न ही अपने आप पूरी कहानी animate करता है। यह imported artwork को scene, motion और audio के साथ compose करता है।</div>
+<div class="notice"><b>ईमानदार स्थिति:</b> अब default sample character अपने आप दिखाई देगा। यह engine imported artwork को scene, motion और audio के साथ compose करता है; AI character generation अभी अगला development step है।</div>
 <div class="stage"><canvas id="view" width="1280" height="720"></canvas></div>
 <div class="grid">
 <section class="card"><label>Background image (PNG/JPG)</label><input id="bg" type="file" accept="image/*"><div class="status" id="bgInfo">Background अभी default है।</div></section>
@@ -30,9 +30,37 @@ $('actor').onchange=e=>{const f=e.target.files[0];if(f)loadImage(f,i=>{actor=i;$
 $('audio').onchange=e=>{audioFile=e.target.files[0]||null;$('audioInfo').textContent=audioFile?audioFile.name+' selected':'Audio optional';};
 function state(){return {duration:Math.max(1,Math.min(120,+$('duration').value||5)),x:+$('x').value,y:+$('y').value,scale:+$('scale').value,pan:+$('pan').value,zoom:+$('zoom').value,motion:$('motion').value,bg,actor};}
 function paintImage(im,x,y,w,h){if(!im)return;ctx.drawImage(im,x,y,w,h)}
+function drawSampleCharacter(cx,baseY,scale,t,motion){
+ const bob=motion==='idle'?Math.sin(t*2)*4:motion==='float'?Math.sin(t*2.4)*13:Math.abs(Math.sin(t*8))*5;
+ const step=motion==='walk'?Math.sin(t*5)*24:motion==='run'?Math.sin(t*10)*34:0;
+ const x=cx+(motion==='walk'?Math.sin(t*1.7)*42:motion==='run'?((t*75)%150)-75:0), y=baseY+bob;
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ // soft painted shadow
+ ctx.fillStyle='rgba(34,53,42,.22)';ctx.beginPath();ctx.ellipse(0,4,62,13,0,0,Math.PI*2);ctx.fill();
+ // legs and shoes
+ ctx.lineCap='round';ctx.lineWidth=18;ctx.strokeStyle='#465b83';
+ ctx.beginPath();ctx.moveTo(-20,-95);ctx.lineTo(-24+step,-20);ctx.moveTo(20,-95);ctx.lineTo(24-step,-20);ctx.stroke();
+ ctx.lineWidth=13;ctx.strokeStyle='#f0eee5';ctx.beginPath();ctx.moveTo(-24+step,-20);ctx.lineTo(-43+step,-12);ctx.moveTo(24-step,-20);ctx.lineTo(43-step,-12);ctx.stroke();
+ // body, warm shirt and arms
+ ctx.fillStyle='#d77b43';ctx.beginPath();ctx.roundRect(-42,-205,84,112,24);ctx.fill();
+ ctx.lineWidth=17;ctx.strokeStyle='#e7b18b';ctx.beginPath();ctx.moveTo(-37,-183);ctx.lineTo(-65-step*.35,-124);ctx.moveTo(37,-183);ctx.lineTo(65+step*.35,-124);ctx.stroke();
+ // neck and face
+ ctx.fillStyle='#e8b58e';ctx.fillRect(-12,-224,24,27);
+ ctx.fillStyle='#efc49f';ctx.beginPath();ctx.ellipse(0,-258,53,61,0,0,Math.PI*2);ctx.fill();
+ // hair silhouette and fringe
+ ctx.fillStyle='#382a27';ctx.beginPath();ctx.moveTo(-51,-263);ctx.quadraticCurveTo(-62,-327,-5,-326);ctx.quadraticCurveTo(53,-328,54,-270);ctx.quadraticCurveTo(25,-290,8,-279);ctx.quadraticCurveTo(-15,-300,-30,-276);ctx.quadraticCurveTo(-40,-268,-51,-263);ctx.fill();
+ // ears, eyes, cheeks, smile
+ ctx.fillStyle='#e8b58e';ctx.beginPath();ctx.arc(-52,-255,10,0,Math.PI*2);ctx.arc(52,-255,10,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#302522';ctx.beginPath();ctx.ellipse(-19,-255,4,7,0,0,Math.PI*2);ctx.ellipse(19,-255,4,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='rgba(213,111,105,.35)';ctx.beginPath();ctx.arc(-33,-237,9,0,Math.PI*2);ctx.arc(33,-237,9,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#8c5145';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-239,12,.2,Math.PI-.2);ctx.stroke();
+ // shirt collar
+ ctx.fillStyle='#f5e6ce';ctx.beginPath();ctx.moveTo(-13,-202);ctx.lineTo(0,-184);ctx.lineTo(13,-202);ctx.lineTo(0,-211);ctx.fill();
+ ctx.restore();
+}
 function draw(t){ctx.clearRect(0,0,1280,720);ctx.fillStyle='#9abbd1';ctx.fillRect(0,0,1280,720);ctx.save();let s=state(),z=s.zoom;ctx.translate(640+s.pan,360);ctx.scale(z,z);ctx.translate(-640,-360);
 if(s.bg){let r=Math.max(1280/s.bg.width,720/s.bg.height);paintImage(s.bg,(1280-s.bg.width*r)/2,(720-s.bg.height*r)/2,s.bg.width*r,s.bg.height*r)}else{let g=ctx.createLinearGradient(0,0,0,720);g.addColorStop(0,'#a9d5e9');g.addColorStop(.68,'#d5e6ce');g.addColorStop(.69,'#789b62');g.addColorStop(1,'#456947');ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.fillStyle='#527d50';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(i*190-30,490,180,Math.PI,0);ctx.fill()}}
-if(s.actor){let w=s.actor.width*s.scale,h=s.actor.height*s.scale;let dx=s.x-w/2,dy=s.y-h;let bob=s.motion==='idle'?Math.sin(t*2)*4:s.motion==='float'?Math.sin(t*2.4)*18:Math.abs(Math.sin(t*8))*8;let walk=s.motion==='walk'?Math.sin(t*1.7)*55:s.motion==='run'?t*95%300:0;paintImage(s.actor,dx+walk,dy+bob,w,h)}else{ctx.fillStyle='#25364b';ctx.font='22px system-ui';ctx.textAlign='center';ctx.fillText('Upload transparent character PNG',640,360)}
+if(s.actor){let w=s.actor.width*s.scale,h=s.actor.height*s.scale;let dx=s.x-w/2,dy=s.y-h;let bob=s.motion==='idle'?Math.sin(t*2)*4:s.motion==='float'?Math.sin(t*2.4)*18:Math.abs(Math.sin(t*8))*8;let walk=s.motion==='walk'?Math.sin(t*1.7)*55:s.motion==='run'?t*95%300:0;paintImage(s.actor,dx+walk,dy+bob,w,h)}else{const s2=state();drawSampleCharacter(s2.x,s2.y,s2.scale,t,s2.motion)}
 ctx.restore();}
 let last=0;function loop(ts){if(!running)return;let t=(ts-started)/1000;draw(t);raf=requestAnimationFrame(loop)}
 ['x','y','scale','pan','zoom','motion'].forEach(id=>$(id).addEventListener('input',()=>draw(0)));draw(0);
