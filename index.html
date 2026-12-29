@@ -157,24 +157,34 @@ function addStoryAction(){
  if(!clip){storyStatus.textContent='पहले कोई Animation चुनें।';return}
  storyQueue.push({key,label:storyActionSelect.options[storyActionSelect.selectedIndex]?.text||key,duration});renderStoryQueue();storyStatus.textContent=storyQueue.length+' Actions Timeline में हैं।';
 }
-function stopStory(){
- storyPlaying=false;if(storyTimer)clearTimeout(storyTimer);storyTimer=null;
- if(activeAction){activeAction.fadeOut(.15);activeAction.stop()}
- document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story रोक दी गई।';
+function startStoryClip(item){
+ const clip=getStoryClip(item.key);
+ if(!clip)throw new Error('Animation clip नहीं मिली: '+item.label);
+ mixer.stopAllAction();mixer.timeScale=1;
+ activeAction=mixer.clipAction(clip);activeAction.reset();activeAction.enabled=true;
+ activeAction.setEffectiveTimeScale(1);activeAction.setEffectiveWeight(1);
+ activeAction.setLoop(THREE.LoopRepeat,Infinity);activeAction.play();mixer.update(0.016);
+ if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);
+ else if(item.key.startsWith('base:'))animSel.value=String(Number(item.key.slice(5)));
+ return clip;
 }
+function stopStory(){storyPlaying=false;if(storyTimer)clearTimeout(storyTimer);storyTimer=null;if(mixer)mixer.stopAllAction();document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story रोक दी गई।';}
 function playStoryStep(){
  if(!storyPlaying)return;
  if(storyIndex>=storyQueue.length){storyPlaying=false;storyTimer=null;document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story Timeline पूरी हो गई।';return}
- const item=storyQueue[storyIndex],clip=getStoryClip(item.key);
- if(!clip){storyStatus.textContent='एक Animation उपलब्ध नहीं है: '+item.label;stopStory();return}
- if(activeAction){activeAction.fadeOut(.18)}
- activeAction=mixer.clipAction(clip);activeAction.reset();activeAction.enabled=true;activeAction.setLoop(THREE.LoopRepeat,Infinity);activeAction.fadeIn(.18).play();
- if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);else animSel.value=String(Number(item.key.slice(5)));
- storyStatus.textContent='चल रहा है: '+(storyIndex+1)+'/'+storyQueue.length+' — '+item.label+' ('+item.duration+' sec)';
+ const item=storyQueue[storyIndex];
+ try{const clip=startStoryClip(item);storyStatus.textContent='चल रहा है: '+(storyIndex+1)+'/'+storyQueue.length+' — '+item.label+' · '+clip.tracks.length+' bone tracks · '+item.duration+' sec';}
+ catch(err){storyStatus.textContent='Playback Error: '+err.message;stopStory();return}
  storyIndex++;storyTimer=setTimeout(playStoryStep,item.duration*1000);
 }
+document.querySelector('#previewStoryAction').onclick=()=>{
+ if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy मॉडल लोड करें।';return}
+ const key=storyActionSelect.value,item={key,label:storyActionSelect.options[storyActionSelect.selectedIndex]?.text||key};
+ try{const clip=startStoryClip(item);storyStatus.textContent='Preview चल रहा है: '+item.label+' · '+clip.tracks.length+' bone tracks · '+clip.duration.toFixed(2)+' sec';}
+ catch(err){storyStatus.textContent='Preview Error: '+err.message;}
+};
 document.querySelector('#addStoryAction').onclick=addStoryAction;
-document.querySelector('#playStoryBtn').onclick=()=>{if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy कैरेक्टर लोड करें।';return}if(!storyQueue.length){storyStatus.textContent='पहले Timeline में Actions जोड़ें।';return}if(storyTimer)clearTimeout(storyTimer);if(activeAction)activeAction.stop();storyIndex=0;storyPlaying=true;document.querySelector('#playStoryBtn').disabled=true;playStoryStep()};
+document.querySelector('#playStoryBtn').onclick=()=>{if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy कैरेक्टर लोड करें।';return}if(!storyQueue.length){storyStatus.textContent='पहले Timeline में Actions जोड़ें।';return}if(storyTimer)clearTimeout(storyTimer);mixer.stopAllAction();storyIndex=0;storyPlaying=true;document.querySelector('#playStoryBtn').disabled=true;playStoryStep()};
 document.querySelector('#stopStoryBtn').onclick=stopStory;
 document.querySelector('#clearStoryBtn').onclick=()=>{stopStory();storyQueue=[];renderStoryQueue();storyStatus.textContent='Timeline साफ़ कर दी गई।'};
 refreshStoryChoices();
