@@ -284,7 +284,7 @@ function startStoryClip(item){
   action.reset();action.enabled=true;action.setEffectiveTimeScale(1);
   action.setEffectiveWeight(1);action.setLoop(THREE.LoopRepeat,Infinity);
   if(index===0&&previous.length){
-   action.crossFadeFrom(previous[0],STORY_FADE_SECONDS,true);
+   action.crossFadeFrom(previous[0],STORY_FADE_SECONDS,false);
   }else{
    action.fadeIn(STORY_FADE_SECONDS);
   }
