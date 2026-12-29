@@ -180,26 +180,32 @@ function refreshComboChoices(){
  comboBase.value=[...comboBase.options].some(o=>o.value===baseKeep)?baseKeep:(animationLibrary.walk?'walk':comboBase.options[0].value);
  comboUpper.value=[...comboUpper.options].some(o=>o.value===upperKeep)?upperKeep:(animationLibrary.talktwo?'talktwo':animationLibrary.talkone?'talkone':animationLibrary.wave?'wave':comboUpper.options[0].value);
 }
-function upperBodyClip(source){
+function splitMotionTracks(source,mode){
  const clip=source.clone();
  const upper=/spine|neck|head|shoulder|arm|forearm|hand|finger|clavicle/i;
+ const lower=/hips|pelvis|root|upleg|thigh|leg|knee|calf|foot|toe/i;
  clip.tracks=clip.tracks.filter(t=>{
   const dot=t.name.lastIndexOf('.');
-  return dot>0&&upper.test(t.name.slice(0,dot));
+  if(dot<1)return false;
+  const bone=t.name.slice(0,dot);
+  return mode==='upper'?upper.test(bone):lower.test(bone);
  });
  return clip;
 }
 function playCombinedMotion(){
  if(!mixer||!modelRoot){comboStatus.textContent='पहले Remy मॉडल लोड करें।';return}
- const base=animationLibrary[comboBase.value]?.clip,upperSource=animationLibrary[comboUpper.value]?.clip;
- if(!base||!upperSource){comboStatus.textContent='दोनों Motion चुनें।';return}
- const upper=upperBodyClip(upperSource);
- if(!upper.tracks.length){comboStatus.textContent='Upper Body के लिए matching tracks नहीं मिले। दूसरी Talk/Wave Motion चुनें।';return}
- mixer.stopAllAction();
- comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
- comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
+ const baseSource=animationLibrary[comboBase.value]?.clip,upperSource=animationLibrary[comboUpper.value]?.clip;
+ if(!baseSource||!upperSource){comboStatus.textContent='दोनों Dropdown में ZIP वाली Motion चुनें।';return}
+ const base=splitMotionTracks(baseSource,'lower'),upper=splitMotionTracks(upperSource,'upper');
+ if(!base.tracks.length||!upper.tracks.length){
+  comboStatus.textContent='Track Match नहीं हुआ। Base tracks: '+base.tracks.length+' · Upper tracks: '+upper.tracks.length+'. Remy rig के bone names अलग हो सकते हैं।';
+  return;
+ }
+ mixer.stopAllAction();mixer.timeScale=1;
+ comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.enabled=true;comboBaseAction.setEffectiveTimeScale(1);comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
+ comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.enabled=true;comboUpperAction.setEffectiveTimeScale(1);comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
  activeAction=comboBaseAction;
- comboStatus.textContent='दोनों साथ चल रहे हैं: '+(animationLabels[comboBase.value]||comboBase.value)+' + '+(animationLabels[comboUpper.value]||comboUpper.value)+' · Upper tracks: '+upper.tracks.length;
+ comboStatus.textContent='दोनों साथ चल रहे हैं: '+(animationLabels[comboBase.value]||comboBase.value)+' + '+(animationLabels[comboUpper.value]||comboUpper.value)+' · Lower tracks: '+base.tracks.length+' · Upper tracks: '+upper.tracks.length;
 }
 document.querySelector('#playCombo').onclick=playCombinedMotion;
 document.querySelector('#stopCombo').onclick=()=>{if(mixer)mixer.stopAllAction();comboStatus.textContent='Combined Motion रोक दी गई।'};
