@@ -234,9 +234,9 @@ function playCombinedMotion(){
   comboStatus.textContent='Track Match नहीं हुआ। Base tracks: '+base.tracks.length+' · Upper tracks: '+upper.tracks.length+'. Remy rig के bone names अलग हो सकते हैं।';
   return;
  }
- mixer.stopAllAction();mixer.timeScale=2;
- comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.enabled=true;comboBaseAction.setEffectiveTimeScale(2);comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
- comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.enabled=true;comboUpperAction.setEffectiveTimeScale(2);comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
+ mixer.stopAllAction();mixer.timeScale=1.5;
+ comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.enabled=true;comboBaseAction.setEffectiveTimeScale(1.5);comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
+ comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.enabled=true;comboUpperAction.setEffectiveTimeScale(1.5);comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
  activeAction=comboBaseAction;
  comboStatus.textContent='दोनों साथ चल रहे हैं: '+(animationLabels[comboBase.value]||comboBase.value)+' + '+(animationLabels[comboUpper.value]||comboUpper.value)+' · Lower tracks: '+base.tracks.length+' · Upper tracks: '+upper.tracks.length;
 }
@@ -275,7 +275,7 @@ function addStoryAction(){
 const STORY_FADE_SECONDS=0.85;
 let storyActiveActions=[];
 function startStoryClip(item){
- mixer.timeScale=2;
+ mixer.timeScale=1.5;
  const previous=storyActiveActions.slice(),next=[];
  let clipInfo;
  if(item.key==='combo'){
@@ -299,7 +299,7 @@ function startStoryClip(item){
  // Cross-fade with time-warping: match the outgoing and incoming clip
  // playback rates during the overlap instead of simply fading their weights.
  next.forEach((action,index)=>{
-  action.reset();action.enabled=true;action.setEffectiveTimeScale(2);
+  action.reset();action.enabled=true;action.setEffectiveTimeScale(1.5);
   action.setEffectiveWeight(1);action.setLoop(THREE.LoopRepeat,Infinity);
   if(index===0&&previous.length){
    action.crossFadeFrom(previous[0],STORY_FADE_SECONDS,false);
