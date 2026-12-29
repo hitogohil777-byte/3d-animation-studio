@@ -42,7 +42,8 @@
 <section class="card"><label>Camera</label><div class="row"><button id="frontBtn" class="secondary">Front</button><button id="wideBtn" class="secondary">Wide</button></div><div class="small" style="margin-top:8px">मॉडल को drag / pinch से भी नियंत्रित कर सकते हैं।</div></section>
 <section class="card"><label>Background</label><input id="bgColor" type="color" value="#202838"></section>
 <section class="card"><label>Lighting</label><select id="lightMode"><option value="studio">Studio Soft</option><option value="bright">Bright Day</option><option value="dramatic">Dramatic</option></select></section>
-<section class="card wide"><label>वीडियो रिकॉर्डिंग</label><div class="row"><button id="recordBtn">● Record 10 sec</button><button id="stopBtn" class="secondary" disabled>Stop</button></div><div class="status" id="recordStatus">रिकॉर्डिंग के लिए मॉडल लोड करना जरूरी नहीं; डेमो सीन भी रिकॉर्ड कर सकते हैं।</div><div class="small">ब्राउज़र के अनुसार WebM सपोर्ट अलग हो सकता है। यह पहला टेस्ट रिकॉर्डर है, MP4 एक्सपोर्ट अभी शामिल नहीं है।</div></section>
+<section class="card wide"><label>🎬 पहली कहानी — गाँव की शरारती बकरी</label><div class="small">किसान, बकरी और गाँव का 3D सीन अपने आप बनेगा। कोई मॉडल अपलोड नहीं करना।</div><button id="villageComedyBtn" style="margin-top:9px">▶ गाँव की कॉमेडी चलाओ</button><div id="villageComedyStatus" class="status">बटन दबाकर पहली 3D कहानी चलाएँ।</div></section>
+<section class="card wide"><label>वीडियो रिकॉर्डिंग</label><div class="row"><button id="recordBtn">● Record 55 sec</button><button id="stopBtn" class="secondary" disabled>Stop</button></div><div class="status" id="recordStatus">रिकॉर्डिंग के लिए मॉडल लोड करना जरूरी नहीं; डेमो सीन भी रिकॉर्ड कर सकते हैं।</div><div class="small">ब्राउज़र के अनुसार WebM सपोर्ट अलग हो सकता है। यह पहला टेस्ट रिकॉर्डर है, MP4 एक्सपोर्ट अभी शामिल नहीं है।</div></section>
 <section class="card wide"><label>Mixamo Animation Library</label><div class="row"><button id="mixamoOpen">Open Mixamo ↗</button><button id="mixamoGuide" class="secondary">कैसे इस्तेमाल करें?</button></div><div class="status" id="mixamoHelp" hidden>1. Open Mixamo दबाएँ और अपने Adobe ID से लॉगिन करें। 2. Animations में Walking, Running, Idle या कोई दूसरी motion खोजें। 3. Remy को चुनकर animation preview करें। 4. Download में Format: FBX, Skin: With Skin (नए character के लिए) या Without Skin (पहले से rigged Remy के लिए), FPS: 30 चुनें। 5. डाउनलोड हुई FBX को ऊपर वाले Character Upload में डालें। दूसरे character की animation के लिए दूसरा FBX upload करें।</div><div class="small">Mixamo सीधे Studio के अंदर sign-in/API से कनेक्ट नहीं होता। यह सुरक्षित shortcut + FBX import workflow है; Adobe login Mixamo की वेबसाइट पर ही होगा।</div></section>
 <section class="card wide"><label>अगला कदम</label><div class="small">अच्छे परिणाम के लिए rigged FBX या GLB मॉडल चुनें जिसमें animation clips मौजूद हों (जैसे Idle / Walk / Run)। बिना rig या animation clips वाले मॉडल स्थिर दिखाई देंगे।</div></section>
 </div>
@@ -92,7 +93,44 @@ function keepModelAboveFloor(root){
   root.updateMatrixWorld(true);
  }
 }
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(modelRoot)keepModelAboveFloor(modelRoot);if(modelRoot2)keepModelAboveFloor(modelRoot2);if(!modelRoot){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
+
+let villageScene=null,villageFarmer=null,villageGoat=null,villageStart=0,villageActive=false;
+function villageMesh(parent,geometry,color,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.8}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function buildVillageComedy(){
+ if(villageScene)scene.remove(villageScene);
+ villageScene=new THREE.Group();scene.add(villageScene);
+ scene.background=new THREE.Color('#9bd7f5');
+ villageMesh(villageScene,new THREE.PlaneGeometry(200,200),0x8fbd68,0,-.06,0).rotation.x=-Math.PI/2;
+ const hut=new THREE.Group();villageScene.add(hut);
+ villageMesh(hut,new THREE.BoxGeometry(2.6,1.6,1.8),0xc58b55,0,.8,-3);
+ const roof=villageMesh(hut,new THREE.ConeGeometry(1.95,1.1,4),0x87482a,0,2.05,-3);roof.rotation.y=Math.PI/4;
+ villageMesh(hut,new THREE.BoxGeometry(.5,.95,.08),0x4a2d20,0,.48,-2.05);
+ villageMesh(villageScene,new THREE.CylinderGeometry(.13,.2,1.8,8),0x76502c,3,.9,-2);
+ villageMesh(villageScene,new THREE.SphereGeometry(.9,16,12),0x32864b,3,2.2,-2,1.2,1,1);
+ villageFarmer=new THREE.Group();villageScene.add(villageFarmer);villageFarmer.position.set(-1.2,0,.2);
+ villageMesh(villageFarmer,new THREE.CylinderGeometry(.32,.42,.9,16),0xd34d28,0,1.05,0);
+ villageMesh(villageFarmer,new THREE.SphereGeometry(.33,20,16),0x9b5834,0,1.75,0,1,1.05,.95);
+ villageMesh(villageFarmer,new THREE.SphereGeometry(.36,20,12),0x35231b,0,1.92,-.02,1.05,.52,1);
+ villageMesh(villageFarmer,new THREE.CylinderGeometry(.38,.3,.15,16),0xe4a32e,0,2.1,0);
+ for(const x of [-.12,.12])villageMesh(villageFarmer,new THREE.SphereGeometry(.04,10,8),0x171313,x,1.8,.29);
+ for(const x of [-.2,.2]){villageMesh(villageFarmer,new THREE.CylinderGeometry(.13,.16,.55,10),0x4d6895,x,.35,0);villageMesh(villageFarmer,new THREE.BoxGeometry(.3,.12,.42),0x39251d,x,.08,.05)}
+ const arm1=villageMesh(villageFarmer,new THREE.CapsuleGeometry(.1,.45,4,8),0x9b5834,-.45,1.2,0);arm1.rotation.z=-.4;
+ const arm2=villageMesh(villageFarmer,new THREE.CapsuleGeometry(.1,.45,4,8),0x9b5834,.45,1.2,0);arm2.rotation.z=.4;
+ villageGoat=new THREE.Group();villageScene.add(villageGoat);villageGoat.position.set(1.1,0,.1);
+ villageMesh(villageGoat,new THREE.SphereGeometry(.4,20,16),0xf2eee0,0,.72,0,1.35,.85,.8);
+ villageMesh(villageGoat,new THREE.SphereGeometry(.28,20,16),0xf2eee0,.4,.98,.03,1,.9,.9);
+ for(const z of [-.15,.15]){villageMesh(villageGoat,new THREE.ConeGeometry(.09,.35,8),0x8b7655,.18,1.38,z);villageMesh(villageGoat,new THREE.ConeGeometry(.1,.4,8),0xe0d4c2,.2,1.28,z+.13).rotation.z=-.9}
+ for(const x of [-.25,.25])for(const z of [-.17,.17])villageMesh(villageGoat,new THREE.CylinderGeometry(.05,.06,.45,8),0xe9e2d3,x,.25,z);
+ villageMesh(villageGoat,new THREE.SphereGeometry(.035,10,8),0x111111,.62,1.05,.2);
+ villageMesh(villageScene,new THREE.CylinderGeometry(.22,.22,.04,24),0xe8e5dc,-1.35,.05,1.1);
+ villageMesh(villageScene,new THREE.SphereGeometry(.15,16,10),0xd8a14a,-1.35,.08,1.1,1.3,.25,1.1);
+ camera.position.set(4.5,3.2,7.8);controls.target.set(0,1,0);controls.update();
+ villageStart=performance.now();villageActive=true;
+ document.querySelector('#villageComedyStatus').textContent='3D कहानी चल रही है। अब Record 55 sec दबाकर वीडियो रिकॉर्ड करें।';
+}
+document.querySelector('#villageComedyBtn').onclick=buildVillageComedy;
+
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(modelRoot)keepModelAboveFloor(modelRoot);if(modelRoot2)keepModelAboveFloor(modelRoot2);if(villageActive&&villageFarmer&&villageGoat){const t=(performance.now()-villageStart)/1000,p=t%55;villageFarmer.position.x=p<28?-1.2:-1.2+.3*Math.sin(p*2);villageFarmer.rotation.z=p>28&&p<34?.5*Math.sin((p-28)*Math.PI/6):0;villageFarmer.position.y=p>28&&p<34?-.12:0;villageGoat.position.x=p<8?1.1:p<16?1.1-.7*(p-8)/8:p<28?.4+1.2*Math.sin((p-16)*1.1):1.1;villageGoat.position.y=.04*Math.abs(Math.sin(t*7));villageGoat.position.z=.1+.18*Math.sin(t*4);villageGoat.rotation.y=.25*Math.sin(t*2)}if(!modelRoot&&!villageActive){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
 function setCamera(wide=false){camera.position.set(0,wide?3.1:2.2,wide?8.5:6.5);controls.target.set(0,1.15,0);controls.update()}
 document.querySelector('#mixamoOpen').onclick=()=>window.open('https://www.mixamo.com/#/','_blank','noopener');document.querySelector('#mixamoGuide').onclick=()=>{const h=document.querySelector('#mixamoHelp');h.hidden=!h.hidden};
 document.querySelector('#frontBtn').onclick=()=>setCamera(false);document.querySelector('#wideBtn').onclick=()=>setCamera(true);
@@ -464,7 +502,7 @@ animSel2.onchange=()=>{if(!mixer2)return;if(activeAction2)activeAction2.stop();c
 document.querySelector('#playBtn2').onclick=()=>{if(activeAction2){activeAction2.reset();activeAction2.paused=false;activeAction2.play()}};document.querySelector('#pauseBtn2').onclick=()=>{if(activeAction2)activeAction2.paused=true};
 const recBtn=document.querySelector('#recordBtn'),stopBtn=document.querySelector('#stopBtn'),recStatus=document.querySelector('#recordStatus');
 function stopRec(){if(recording&&recording.state!=='inactive')recording.stop();if(recordTimer)clearTimeout(recordTimer);recBtn.disabled=false;stopBtn.disabled=true}
-recBtn.onclick=()=>{const stream=renderer.domElement.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';if(!MediaRecorder.isTypeSupported(mime)){recStatus.textContent='इस ब्राउज़र में WebM रिकॉर्डिंग सपोर्ट उपलब्ध नहीं है।';return}chunks=[];try{recording=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000})}catch(err){recStatus.textContent='रिकॉर्डर शुरू नहीं हो पाया: '+err.message;return}recording.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recording.onstop=()=>{const blob=new Blob(chunks,{type:mime});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='my-3d-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);recStatus.textContent='रिकॉर्डिंग तैयार है। डाउनलोड हुई WebM फाइल को बाद में MP4 में बदला जा सकता है।'};recording.start();recBtn.disabled=true;stopBtn.disabled=false;recStatus.textContent='रिकॉर्डिंग चल रही है… 10 सेकंड बाद अपने आप रुकेगी।';recordTimer=setTimeout(stopRec,10000)};
+recBtn.onclick=()=>{const stream=renderer.domElement.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';if(!MediaRecorder.isTypeSupported(mime)){recStatus.textContent='इस ब्राउज़र में WebM रिकॉर्डिंग सपोर्ट उपलब्ध नहीं है।';return}chunks=[];try{recording=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000})}catch(err){recStatus.textContent='रिकॉर्डर शुरू नहीं हो पाया: '+err.message;return}recording.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recording.onstop=()=>{const blob=new Blob(chunks,{type:mime});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='my-3d-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);recStatus.textContent='रिकॉर्डिंग तैयार है। डाउनलोड हुई WebM फाइल को बाद में MP4 में बदला जा सकता है।'};recording.start();recBtn.disabled=true;stopBtn.disabled=false;recStatus.textContent='रिकॉर्डिंग चल रही है… 55 सेकंड बाद अपने आप रुकेगी।';recordTimer=setTimeout(stopRec,55000};
 stopBtn.onclick=stopRec;
 // Restore in dependency order: wait until Remy is fully loaded before importing its motion ZIP.
 function waitForMainModel(timeoutMs=120000){
