@@ -124,6 +124,21 @@ function remapMixamoClip(sourceClip){
   track.name=bone.name+'.'+prop;return track;
  });
  clip.tracks=clip.tracks.filter(t=>targetBones.some(b=>t.name.startsWith(b.name+'.')));
+ // Align the root/hips translation origin for each imported motion.
+ // Preserve the animation's relative travel and vertical movement, but remove
+ // arbitrary starting offsets that otherwise cause visible jumps at transitions.
+ const hips=targetBones.find(b=>/(^|:)hips$/i.test(b.name)||/hips$/i.test(b.name));
+ if(hips){
+  const rootTrack=clip.tracks.find(t=>t.name===hips.name+'.position'&&t.values&&t.values.length>=3);
+  if(rootTrack){
+   const x0=rootTrack.values[0],y0=rootTrack.values[1],z0=rootTrack.values[2];
+   for(let n=0;n<rootTrack.values.length;n+=3){
+    rootTrack.values[n]-=x0;
+    rootTrack.values[n+1]-=y0;
+    rootTrack.values[n+2]-=z0;
+   }
+  }
+ }
  return {clip,unmatched};
 }
 document.querySelector('#animationZipFile').onchange=async e=>{
