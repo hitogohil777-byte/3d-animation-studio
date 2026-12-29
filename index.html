@@ -14,7 +14,14 @@
 <div class="stage" id="stage"><div class="hint">उँगली से drag करके कैमरा घुमाएँ · pinch से zoom</div></div>
 <div class="panel">
 <section class="card wide"><label>अपना 3D कैरेक्टर लोड करें (.fbx / .glb / .gltf)</label><input id="modelFile" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus">अभी डेमो सीन दिख रहा है। FBX, GLB या GLTF मॉडल चुनें।</div></section>
-<section class="card wide"><label>Walking / Mixamo Animation FBX अपलोड करें</label><input id="animationFile" type="file" accept=".fbx,application/octet-stream"><div class="status" id="animationFileStatus">Remy लोड करने के बाद अलग Walking.fbx यहाँ चुनें।</div><button id="applyAnimationBtn" disabled style="margin-top:8px">Walking Animation Remy पर लगाएँ</button></section>\n<section class="card wide"><label>दूसरा 3D कैरेक्टर जोड़ें (.fbx / .glb / .gltf)</label><input id="modelFile2" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus2">दूसरा कैरेक्टर वैकल्पिक है। फाइल चुनने पर पहला और दूसरा कैरेक्टर साथ दिखेंगे।</div></section>
+<section class="card wide"><label>Animation Library — हर Action की FBX अलग अपलोड करें</label>
+<div class="small">हर नाम के सामने उसी प्रकार की Mixamo FBX चुनें। अपलोड होते ही वह Remy की Animation List में जुड़ जाएगी।</div>
+<div class="status" id="animationLibraryStatus">पहले Remy कैरेक्टर लोड करें, फिर नीचे Idle, Walk, Run आदि की फाइलें जोड़ें।</div>
+<div style="display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px">
+<div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Idle / खड़ा रहना — FBX</label><input id="anim-idle" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-idle">अभी फाइल नहीं चुनी</div></div><div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Walking / चलना — FBX</label><input id="anim-walk" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-walk">अभी फाइल नहीं चुनी</div></div><div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Running / दौड़ना — FBX</label><input id="anim-run" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-run">अभी फाइल नहीं चुनी</div></div><div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Jump / कूदना — FBX</label><input id="anim-jump" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-jump">अभी फाइल नहीं चुनी</div></div><div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Fight / लड़ना — FBX</label><input id="anim-fight" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-fight">अभी फाइल नहीं चुनी</div></div><div style="background:#222b3b;border:1px solid #46536a;border-radius:9px;padding:9px"><label>Talk / बोलना — FBX</label><input id="anim-talk" type="file" accept=".fbx,application/octet-stream"><div class="small" id="anim-status-talk">अभी फाइल नहीं चुनी</div></div>
+</div>
+</section>
+<section class="card wide"><label>दूसरा 3D कैरेक्टर जोड़ें (.fbx / .glb / .gltf)</label><input id="modelFile2" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus2">दूसरा कैरेक्टर वैकल्पिक है। फाइल चुनने पर पहला और दूसरा कैरेक्टर साथ दिखेंगे।</div></section>
 <section class="card"><label>दूसरे कैरेक्टर की Animation</label><select id="animationSelect2" disabled><option>पहले दूसरा मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn2" disabled>▶ Play 2</button><button id="pauseBtn2" class="secondary" disabled>Ⅱ Pause 2</button></div></section>
 <section class="card"><label>Animation</label><select id="animationSelect" disabled><option>पहले मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn" disabled>▶ Play</button><button id="pauseBtn" class="secondary" disabled>Ⅱ Pause</button></div></section>
 <section class="card"><label>Camera</label><div class="row"><button id="frontBtn" class="secondary">Front</button><button id="wideBtn" class="secondary">Wide</button></div><div class="small" style="margin-top:8px">मॉडल को drag / pinch से भी नियंत्रित कर सकते हैं।</div></section>
@@ -62,10 +69,144 @@ document.querySelector('#bgColor').oninput=e=>scene.background=new THREE.Color(e
 document.querySelector('#lightMode').onchange=e=>{const v=e.target.value;key.intensity=v==='dramatic'?4.2:v==='bright'?3.4:3;fill.intensity=v==='dramatic'?.35:v==='bright'?1.6:1.2;scene.children.find(x=>x.isHemisphereLight).intensity=v==='bright'?2.8:1.7};
 function clearModel(){if(modelRoot){scene.remove(modelRoot);modelRoot.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});modelRoot=null}if(mixer){mixer.stopAllAction();mixer=null}demo.visible=true;animSel.innerHTML='<option>कोई animation नहीं</option>';animSel.disabled=true;document.querySelector('#playBtn').disabled=true;document.querySelector('#pauseBtn').disabled=true}
 document.querySelector('#modelFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;clearModel();status.textContent='मॉडल लोड हो रहा है…';const url=URL.createObjectURL(file);const isFBX=file.name.toLowerCase().endsWith('.fbx');const finishModel=(root,clips=[])=>{demo.visible=false;modelRoot=root;scene.add(modelRoot);modelRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());modelRoot.position.sub(center);modelRoot.position.y+=size.y/2;modelRoot.position.x=modelRoot2?-1.35:0;const scale=2.7/Math.max(size.x,size.y,size.z);modelRoot.scale.setScalar(scale);if(modelRoot2)modelRoot2.position.x=1.35;controls.target.set(0,1.2,0);setCamera(!!modelRoot2);mixer=new THREE.AnimationMixer(modelRoot);loadedClips=clips;animSel.innerHTML='';if(clips.length){clips.forEach((clip,i)=>{const op=document.createElement('option');op.value=i;op.textContent=clip.name||`Animation ${i+1}`;animSel.appendChild(op)});animSel.disabled=false;activeAction=mixer.clipAction(clips[0]);activeAction.play();document.querySelector('#playBtn').disabled=false;document.querySelector('#pauseBtn').disabled=false;status.textContent=`लोड हो गया: ${file.name} · ${clips.length} animation clip(s)`}else{animSel.innerHTML='<option>इस मॉडल में animation नहीं है</option>';animSel.disabled=true;status.textContent=`लोड हो गया: ${file.name} · इसमें animation clips नहीं मिले।`}document.querySelector('#recordBtn').disabled=false;URL.revokeObjectURL(url)};const fail=err=>{URL.revokeObjectURL(url);status.textContent='मॉडल लोड नहीं हुआ। फाइल सही है या नहीं जाँचें।';console.error(err)};if(isFBX){new FBXLoader().load(url,root=>finishModel(root,root.animations||[]),undefined,fail)}else{new GLTFLoader().load(url,gltf=>finishModel(gltf.scene,gltf.animations||[]),undefined,fail)}};
-animSel.onchange=()=>{if(!mixer||!modelRoot)return;if(activeAction)activeAction.stop();const clip=loadedClips[Number(animSel.value)];if(clip){activeAction=mixer.clipAction(clip);activeAction.reset().play()}};
-const animationFileInput=document.querySelector('#animationFile'),animationFileStatus=document.querySelector('#animationFileStatus'),applyAnimationBtn=document.querySelector('#applyAnimationBtn');
-animationFileInput.onchange=e=>{const file=e.target.files[0];if(!file)return;if(!file.name.toLowerCase().endsWith('.fbx')){animationFileStatus.textContent='कृपया FBX animation file चुनें।';return}animationFileStatus.textContent='Walking FBX पढ़ी जा रही है…';const u=URL.createObjectURL(file);new FBXLoader().load(u,root=>{animationSourceRoot=root;animationSourceClip=(root.animations||[])[0]||null;URL.revokeObjectURL(u);applyAnimationBtn.disabled=!(modelRoot&&animationSourceClip);animationFileStatus.textContent=animationSourceClip?'Animation मिली: '+(animationSourceClip.name||file.name)+' · अब ऊपर बटन दबाएँ।':'इस FBX में animation clip नहीं मिली। Mixamo से animation सहित FBX डाउनलोड करें।'},undefined,err=>{URL.revokeObjectURL(u);animationFileStatus.textContent='FBX पढ़ने में समस्या हुई।';console.error(err)})};
-applyAnimationBtn.onclick=()=>{if(!modelRoot||!animationSourceRoot||!animationSourceClip){animationFileStatus.textContent='पहले Remy और Walking FBX दोनों लोड करें।';return}try{const targetBones=[];modelRoot.traverse(o=>{if(o.isBone)targetBones.push(o)});const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^mixamorig/,'');const byName=new Map(targetBones.map(b=>[norm(b.name),b]));const mapped=[],unmatched=[];const clips=animationSourceClip.clone();clips.tracks=clips.tracks.map(track=>{const dot=track.name.lastIndexOf('.');if(dot<1){unmatched.push(track.name);return track}const raw=track.name.slice(0,dot),prop=track.name.slice(dot+1);const key=norm(raw.split(/[|:/\\\\]/).pop());let bone=byName.get(key);if(!bone){for(const [k,b] of byName){if(k.endsWith(key)||key.endsWith(k)){if(!bone||k.length>norm(bone.name).length)bone=b}}}if(!bone){unmatched.push(track.name);return track}mapped.push(raw+' → '+bone.name);track.name=bone.name+'.'+prop;return track});clips.tracks=clips.tracks.filter(t=>targetBones.some(b=>t.name.startsWith(b.name+'.')));if(!clips.tracks.length){animationFileStatus.textContent='कोई matching bone track नहीं मिला। Remy bones: '+targetBones.slice(0,8).map(b=>b.name).join(', ')+' | Walking tracks: '+animationSourceClip.tracks.slice(0,8).map(t=>t.name).join(', ');return}if(activeAction)activeAction.stop();loadedClips=[clips];animSel.innerHTML='';const op=document.createElement('option');op.value='0';op.textContent='Walking (Mixamo)';animSel.appendChild(op);animSel.disabled=false;activeAction=mixer.clipAction(clips);activeAction.reset().play();document.querySelector('#playBtn').disabled=false;document.querySelector('#pauseBtn').disabled=false;animationFileStatus.textContent='Animation tracks match हुए: '+clips.tracks.length+' · Remy पर apply की गई। अब Play दबाएँ।'+(unmatched.length?' (कुछ tracks match नहीं हुए: '+unmatched.length+')':'')}catch(err){console.error(err);animationFileStatus.textContent='Animation mapping error: '+(err.message||'unknown error');}};
+animSel.onchange=()=>{if(!mixer||!modelRoot)return;if(activeAction)activeAction.stop();const item=animationLibrary[animSel.value];const clip=item?item.clip:loadedClips[Number(animSel.value)];if(clip){activeAction=mixer.clipAction(clip);activeAction.reset().play()}};
+const animationLibraryStatus=document.querySelector('#animationLibraryStatus');
+const animationLibrary={};
+const animationLabels={idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',fight:'Fight',talk:'Talk'};
+function remapMixamoClip(sourceClip){
+ const targetBones=[];modelRoot.traverse(o=>{if(o.isBone)targetBones.push(o)});
+ const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^mixamorig/,'');
+ const byName=new Map(targetBones.map(b=>[norm(b.name),b]));
+ const clip=sourceClip.clone(),unmatched=[];
+ clip.tracks=clip.tracks.map(track=>{
+  const dot=track.name.lastIndexOf('.');if(dot<1){unmatched.push(track.name);return track}
+  const raw=track.name.slice(0,dot),prop=track.name.slice(dot+1);
+  const key=norm(raw.split(/[|:/\\\\]/).pop());let bone=byName.get(key);
+  if(!bone){for(const [k,b] of byName){if(k.endsWith(key)||key.endsWith(k)){if(!bone||k.length>norm(bone.name).length)bone=b}}}
+  if(!bone){unmatched.push(track.name);return track}
+  track.name=bone.name+'.'+prop;return track;
+ });
+ clip.tracks=clip.tracks.filter(t=>targetBones.some(b=>t.name.startsWith(b.name+'.')));
+ return {clip,unmatched};
+}
+function refreshAnimationOptions(){
+ const current=animSel.value;animSel.innerHTML='';
+ Object.keys(animationLibrary).forEach(key=>{const op=document.createElement('option');op.value=key;op.textContent=animationLabels[key]||key;animSel.appendChild(op)});
+ if(!Object.keys(animationLibrary).length){animSel.innerHTML='<option>पहले Animation FBX जोड़ें</option>';animSel.disabled=true;return}
+ animSel.disabled=false;animSel.value=animationLibrary[current]?current:Object.keys(animationLibrary)[0];
+ const chosen=animationLibrary[animSel.value];if(activeAction)activeAction.stop();activeAction=mixer.clipAction(chosen.clip);activeAction.reset().play();
+ document.querySelector('#playBtn').disabled=false;document.querySelector('#pauseBtn').disabled=false;
+}
+
+document.querySelector('#anim-idle').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-idle');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='IDLE FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['idle']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+document.querySelector('#anim-walk').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-walk');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='WALK FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['walk']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+document.querySelector('#anim-run').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-run');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='RUN FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['run']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+document.querySelector('#anim-jump').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-jump');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='JUMP FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['jump']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+document.querySelector('#anim-fight').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-fight');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='FIGHT FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['fight']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+document.querySelector('#anim-talk').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const status=document.querySelector('#anim-status-talk');
+ if(!modelRoot||!mixer){status.textContent='पहले Remy कैरेक्टर लोड करें।';return}
+ status.textContent='TALK FBX लोड हो रही है…';
+ const url=URL.createObjectURL(file);
+ new FBXLoader().load(url,root=>{
+  URL.revokeObjectURL(url);
+  const source=(root.animations||[])[0];
+  if(!source){status.textContent='इस FBX में Animation Clip नहीं मिली।';return}
+  const result=remapMixamoClip(source);
+  if(!result.clip.tracks.length){status.textContent='Remy के साथ Bone Track match नहीं हुआ।';return}
+  animationLibrary['talk']={clip:result.clip,file:file.name};
+  status.textContent='जुड़ गई: '+file.name+' · '+result.clip.tracks.length+' tracks';
+  refreshAnimationOptions();
+  animationLibraryStatus.textContent=Object.keys(animationLibrary).length+' Animations तैयार हैं। Dropdown से चुनें।';
+ },undefined,err=>{URL.revokeObjectURL(url);status.textContent='लोड नहीं हुई: '+(err.message||'FBX error');console.error(err)});
+};
+
 
 document.querySelector('#playBtn').onclick=()=>{if(activeAction){activeAction.reset();activeAction.paused=false;activeAction.play()}};document.querySelector('#pauseBtn').onclick=()=>{if(activeAction)activeAction.paused=true};
 const animSel2=document.querySelector('#animationSelect2'),status2=document.querySelector('#modelStatus2');
