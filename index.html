@@ -239,27 +239,41 @@ function addStoryAction(){
  }
  renderStoryQueue();storyStatus.textContent=storyQueue.length+' Actions Timeline में हैं।';
 }
+const STORY_FADE_SECONDS=0.35;
+let storyActiveActions=[];
 function startStoryClip(item){
- mixer.stopAllAction();mixer.timeScale=1;
+ mixer.timeScale=1;
+ const previous=storyActiveActions.slice(),next=[];
+ let clipInfo;
  if(item.key==='combo'){
   const baseSource=animationLibrary[item.baseKey]?.clip,upperSource=animationLibrary[item.upperKey]?.clip;
   if(!baseSource||!upperSource)throw new Error('Combined Motion की फाइल उपलब्ध नहीं है।');
   const base=splitMotionTracks(baseSource,'lower'),upper=splitMotionTracks(upperSource,'upper');
   if(!base.tracks.length||!upper.tracks.length)throw new Error('Combined Motion के bone tracks match नहीं हुए।');
-  comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.enabled=true;comboBaseAction.setEffectiveTimeScale(1);comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
-  comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.enabled=true;comboUpperAction.setEffectiveTimeScale(1);comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
-  activeAction=comboBaseAction;return {tracks:base.tracks.length+upper.tracks.length,duration:Math.max(base.duration,upper.duration)};
+  comboBaseAction=mixer.clipAction(base);comboUpperAction=mixer.clipAction(upper);
+  next.push(comboBaseAction,comboUpperAction);
+  clipInfo={tracks:base.tracks.length+upper.tracks.length,duration:Math.max(base.duration,upper.duration)};
+  activeAction=comboBaseAction;
+ }else{
+  const clip=getStoryClip(item.key);
+  if(!clip)throw new Error('Animation clip नहीं मिली: '+item.label);
+  activeAction=mixer.clipAction(clip);
+  next.push(activeAction);
+  clipInfo=clip;
+  if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);
+  else if(item.key.startsWith('base:'))animSel.value=String(Number(item.key.slice(5)));
  }
- const clip=getStoryClip(item.key);
- if(!clip)throw new Error('Animation clip नहीं मिली: '+item.label);
- activeAction=mixer.clipAction(clip);activeAction.reset();activeAction.enabled=true;
- activeAction.setEffectiveTimeScale(1);activeAction.setEffectiveWeight(1);
- activeAction.setLoop(THREE.LoopRepeat,Infinity);activeAction.play();mixer.update(0.016);
- if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);
- else if(item.key.startsWith('base:'))animSel.value=String(Number(item.key.slice(5)));
- return clip;
+ // Fade the outgoing action(s) while fading in the next action(s).
+ next.forEach(action=>{
+  action.reset();action.enabled=true;action.setEffectiveTimeScale(1);
+  action.setEffectiveWeight(1);action.setLoop(THREE.LoopRepeat,Infinity);
+  action.fadeIn(STORY_FADE_SECONDS);action.play();
+ });
+ previous.forEach(action=>action.fadeOut(STORY_FADE_SECONDS));
+ storyActiveActions=next;
+ return clipInfo;
 }
-function stopStory(){storyPlaying=false;if(storyTimer)clearTimeout(storyTimer);storyTimer=null;if(mixer)mixer.stopAllAction();document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story रोक दी गई।';}
+function stopStory(){storyPlaying=false;if(storyTimer)clearTimeout(storyTimer);storyTimer=null;if(mixer)mixer.stopAllAction();storyActiveActions=[];document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story रोक दी गई।';}
 function playStoryStep(){
  if(!storyPlaying)return;
  if(storyIndex>=storyQueue.length){storyPlaying=false;storyTimer=null;document.querySelector('#playStoryBtn').disabled=false;storyStatus.textContent='Story Timeline पूरी हो गई।';return}
@@ -275,7 +289,7 @@ document.querySelector('#previewStoryAction').onclick=()=>{
  catch(err){storyStatus.textContent='Preview Error: '+err.message;}
 };
 document.querySelector('#addStoryAction').onclick=addStoryAction;
-document.querySelector('#playStoryBtn').onclick=()=>{if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy कैरेक्टर लोड करें।';return}if(!storyQueue.length){storyStatus.textContent='पहले Timeline में Actions जोड़ें।';return}if(storyTimer)clearTimeout(storyTimer);mixer.stopAllAction();storyIndex=0;storyPlaying=true;document.querySelector('#playStoryBtn').disabled=true;playStoryStep()};
+document.querySelector('#playStoryBtn').onclick=()=>{if(!mixer||!modelRoot){storyStatus.textContent='पहले Remy कैरेक्टर लोड करें।';return}if(!storyQueue.length){storyStatus.textContent='पहले Timeline में Actions जोड़ें।';return}if(storyTimer)clearTimeout(storyTimer);mixer.stopAllAction();storyActiveActions=[];storyIndex=0;storyPlaying=true;document.querySelector('#playStoryBtn').disabled=true;playStoryStep()};
 document.querySelector('#stopStoryBtn').onclick=stopStory;
 document.querySelector('#clearStoryBtn').onclick=()=>{stopStory();storyQueue=[];renderStoryQueue();storyStatus.textContent='Timeline साफ़ कर दी गई।'};
 refreshStoryChoices();
