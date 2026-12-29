@@ -97,6 +97,10 @@ function keepModelAboveFloor(root){
 let villageScene=null,villageFarmer=null,villageGoat=null,villageStart=0,villageActive=false;
 function villageMesh(parent,geometry,color,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.8}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function buildVillageComedy(){
+ // Keep saved uploads intact; hide the preview characters only while the village story is active.
+ if(modelRoot)modelRoot.visible=false;
+ if(modelRoot2)modelRoot2.visible=false;
+ demo.visible=false;
  if(villageScene)scene.remove(villageScene);
  villageScene=new THREE.Group();scene.add(villageScene);
  scene.background=new THREE.Color('#9bd7f5');
@@ -130,7 +134,7 @@ function buildVillageComedy(){
 }
 document.querySelector('#villageComedyBtn').onclick=buildVillageComedy;
 
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(modelRoot)keepModelAboveFloor(modelRoot);if(modelRoot2)keepModelAboveFloor(modelRoot2);if(villageActive&&villageFarmer&&villageGoat){const t=(performance.now()-villageStart)/1000,p=t%55;villageFarmer.position.x=p<28?-1.2:-1.2+.3*Math.sin(p*2);villageFarmer.rotation.z=p>28&&p<34?.5*Math.sin((p-28)*Math.PI/6):0;villageFarmer.position.y=p>28&&p<34?-.12:0;villageGoat.position.x=p<8?1.1:p<16?1.1-.7*(p-8)/8:p<28?.4+1.2*Math.sin((p-16)*1.1):1.1;villageGoat.position.y=.04*Math.abs(Math.sin(t*7));villageGoat.position.z=.1+.18*Math.sin(t*4);villageGoat.rotation.y=.25*Math.sin(t*2)}if(!modelRoot&&!villageActive){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(villageActive){if(modelRoot)modelRoot.visible=false;if(modelRoot2)modelRoot2.visible=false;demo.visible=false;}if(modelRoot)keepModelAboveFloor(modelRoot);if(modelRoot2)keepModelAboveFloor(modelRoot2);if(villageActive&&villageFarmer&&villageGoat){const t=(performance.now()-villageStart)/1000,p=t%55;villageFarmer.position.x=p<28?-1.2:-1.2+.3*Math.sin(p*2);villageFarmer.rotation.z=p>28&&p<34?.5*Math.sin((p-28)*Math.PI/6):0;villageFarmer.position.y=p>28&&p<34?-.12:0;villageGoat.position.x=p<8?1.1:p<16?1.1-.7*(p-8)/8:p<28?.4+1.2*Math.sin((p-16)*1.1):1.1;villageGoat.position.y=.04*Math.abs(Math.sin(t*7));villageGoat.position.z=.1+.18*Math.sin(t*4);villageGoat.rotation.y=.25*Math.sin(t*2)}if(!modelRoot&&!villageActive){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
 function setCamera(wide=false){camera.position.set(0,wide?3.1:2.2,wide?8.5:6.5);controls.target.set(0,1.15,0);controls.update()}
 document.querySelector('#mixamoOpen').onclick=()=>window.open('https://www.mixamo.com/#/','_blank','noopener');document.querySelector('#mixamoGuide').onclick=()=>{const h=document.querySelector('#mixamoHelp');h.hidden=!h.hidden};
 document.querySelector('#frontBtn').onclick=()=>setCamera(false);document.querySelector('#wideBtn').onclick=()=>setCamera(true);
