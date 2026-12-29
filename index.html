@@ -25,6 +25,13 @@
 <section class="card wide"><label>दूसरा 3D कैरेक्टर जोड़ें (.fbx / .glb / .gltf)</label><input id="modelFile2" type="file" accept=".fbx,.glb,.gltf,model/gltf-binary,model/gltf+json,application/octet-stream"><div class="status" id="modelStatus2">दूसरा कैरेक्टर वैकल्पिक है। फाइल चुनने पर पहला और दूसरा कैरेक्टर साथ दिखेंगे।</div></section>
 <section class="card"><label>दूसरे कैरेक्टर की Animation</label><select id="animationSelect2" disabled><option>पहले दूसरा मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn2" disabled>▶ Play 2</button><button id="pauseBtn2" class="secondary" disabled>Ⅱ Pause 2</button></div></section>
 <section class="card"><label>Animation</label><select id="animationSelect" disabled><option>पहले मॉडल लोड करें</option></select><div class="row" style="margin-top:8px"><button id="playBtn" disabled>▶ Play</button><button id="pauseBtn" class="secondary" disabled>Ⅱ Pause</button></div></section>
+<section class="card wide"><label>Combined Motion — दो Animations साथ चलाएँ</label>
+<div class="small">नीचे शरीर के लिए Walk/Run और ऊपर शरीर के लिए Talk/Wave जैसी Motion चुनें।</div>
+<label style="margin-top:9px">Base Motion (पूरा शरीर)</label><select id="comboBase"></select>
+<label style="margin-top:9px">Upper Body Motion (हाथ/धड़)</label><select id="comboUpper"></select>
+<div class="row" style="margin-top:9px"><button id="playCombo">▶ दोनों साथ चलाएँ</button><button id="stopCombo" class="secondary">■ Stop</button></div>
+<div id="comboStatus" class="status">पहले Remy और ZIP Animations Import करें।</div>
+</section>
 <section class="card wide"><label>Story Timeline — सीन के Actions क्रम से चलाएँ</label>
 <div class="row"><select id="storyActionSelect"><option>पहले मॉडल और Animations लोड करें</option></select><input id="storyDuration" type="number" min="0.5" max="120" step="0.5" value="3" aria-label="Duration seconds" style="max-width:105px"></div>
 <div class="row" style="margin-top:8px"><button id="previewStoryAction" class="secondary">▶ चुनी Motion टेस्ट</button><button id="addStoryAction" class="secondary">＋ Action जोड़ें</button></div><div class="row" style="margin-top:8px"><button id="playStoryBtn">▶ Play Story</button></div>
@@ -77,7 +84,7 @@ document.querySelector('#frontBtn').onclick=()=>setCamera(false);document.queryS
 document.querySelector('#bgColor').oninput=e=>scene.background=new THREE.Color(e.target.value);
 document.querySelector('#lightMode').onchange=e=>{const v=e.target.value;key.intensity=v==='dramatic'?4.2:v==='bright'?3.4:3;fill.intensity=v==='dramatic'?.35:v==='bright'?1.6:1.2;scene.children.find(x=>x.isHemisphereLight).intensity=v==='bright'?2.8:1.7};
 function clearModel(){if(modelRoot){scene.remove(modelRoot);modelRoot.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});modelRoot=null}if(mixer){mixer.stopAllAction();mixer=null}demo.visible=true;animSel.innerHTML='<option>कोई animation नहीं</option>';animSel.disabled=true;document.querySelector('#playBtn').disabled=true;document.querySelector('#pauseBtn').disabled=true}
-document.querySelector('#modelFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;clearModel();status.textContent='मॉडल लोड हो रहा है…';const url=URL.createObjectURL(file);const isFBX=file.name.toLowerCase().endsWith('.fbx');const finishModel=(root,clips=[])=>{demo.visible=false;modelRoot=root;scene.add(modelRoot);modelRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());modelRoot.position.sub(center);modelRoot.position.y+=size.y/2;modelRoot.position.x=modelRoot2?-1.35:0;const scale=2.7/Math.max(size.x,size.y,size.z);modelRoot.scale.setScalar(scale);if(modelRoot2)modelRoot2.position.x=1.35;controls.target.set(0,1.2,0);setCamera(!!modelRoot2);mixer=new THREE.AnimationMixer(modelRoot);loadedClips=clips;refreshStoryChoices();animSel.innerHTML='';if(clips.length){clips.forEach((clip,i)=>{const op=document.createElement('option');op.value=i;op.textContent=clip.name||`Animation ${i+1}`;animSel.appendChild(op)});animSel.disabled=false;activeAction=mixer.clipAction(clips[0]);activeAction.play();document.querySelector('#playBtn').disabled=false;document.querySelector('#pauseBtn').disabled=false;status.textContent=`लोड हो गया: ${file.name} · ${clips.length} animation clip(s)`}else{animSel.innerHTML='<option>इस मॉडल में animation नहीं है</option>';animSel.disabled=true;status.textContent=`लोड हो गया: ${file.name} · इसमें animation clips नहीं मिले।`}document.querySelector('#recordBtn').disabled=false;URL.revokeObjectURL(url)};const fail=err=>{URL.revokeObjectURL(url);status.textContent='मॉडल लोड नहीं हुआ। फाइल सही है या नहीं जाँचें।';console.error(err)};if(isFBX){new FBXLoader().load(url,root=>finishModel(root,root.animations||[]),undefined,fail)}else{new GLTFLoader().load(url,gltf=>finishModel(gltf.scene,gltf.animations||[]),undefined,fail)}};
+document.querySelector('#modelFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;clearModel();status.textContent='मॉडल लोड हो रहा है…';const url=URL.createObjectURL(file);const isFBX=file.name.toLowerCase().endsWith('.fbx');const finishModel=(root,clips=[])=>{demo.visible=false;modelRoot=root;scene.add(modelRoot);modelRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());modelRoot.position.sub(center);modelRoot.position.y+=size.y/2;modelRoot.position.x=modelRoot2?-1.35:0;const scale=2.7/Math.max(size.x,size.y,size.z);modelRoot.scale.setScalar(scale);if(modelRoot2)modelRoot2.position.x=1.35;controls.target.set(0,1.2,0);setCamera(!!modelRoot2);mixer=new THREE.AnimationMixer(modelRoot);loadedClips=clips;refreshStoryChoices();refreshComboChoices();animSel.innerHTML='';if(clips.length){clips.forEach((clip,i)=>{const op=document.createElement('option');op.value=i;op.textContent=clip.name||`Animation ${i+1}`;animSel.appendChild(op)});animSel.disabled=false;activeAction=mixer.clipAction(clips[0]);activeAction.play();document.querySelector('#playBtn').disabled=false;document.querySelector('#pauseBtn').disabled=false;status.textContent=`लोड हो गया: ${file.name} · ${clips.length} animation clip(s)`}else{animSel.innerHTML='<option>इस मॉडल में animation नहीं है</option>';animSel.disabled=true;status.textContent=`लोड हो गया: ${file.name} · इसमें animation clips नहीं मिले।`}document.querySelector('#recordBtn').disabled=false;URL.revokeObjectURL(url)};const fail=err=>{URL.revokeObjectURL(url);status.textContent='मॉडल लोड नहीं हुआ। फाइल सही है या नहीं जाँचें।';console.error(err)};if(isFBX){new FBXLoader().load(url,root=>finishModel(root,root.animations||[]),undefined,fail)}else{new GLTFLoader().load(url,gltf=>finishModel(gltf.scene,gltf.animations||[]),undefined,fail)}};
 animSel.onchange=()=>{if(!mixer||!modelRoot)return;if(activeAction)activeAction.stop();const item=animationLibrary[animSel.value];const clip=item?item.clip:loadedClips[Number(animSel.value)];if(clip){activeAction=mixer.clipAction(clip);activeAction.reset().play()}};
 const animationLibraryStatus=document.querySelector('#animationLibraryStatus');
 const animationLibrary={};
@@ -136,7 +143,46 @@ const storyDuration=document.querySelector('#storyDuration');
 const storyList=document.querySelector('#storyTimelineList');
 const storyStatus=document.querySelector('#storyTimelineStatus');
 let storyQueue=[],storyTimer=null,storyIndex=0,storyPlaying=false;
+const comboBase=document.querySelector('#comboBase'),comboUpper=document.querySelector('#comboUpper'),comboStatus=document.querySelector('#comboStatus');
+let comboBaseAction=null,comboUpperAction=null;
+function refreshComboChoices(){
+ if(!comboBase||!comboUpper)return;
+ const baseKeep=comboBase.value,upperKeep=comboUpper.value;
+ comboBase.innerHTML='';comboUpper.innerHTML='';
+ Object.keys(animationLibrary).forEach(key=>{
+  const label=animationLabels[key]||key;
+  const a=document.createElement('option');a.value=key;a.textContent=label;comboBase.appendChild(a);
+  const b=document.createElement('option');b.value=key;b.textContent=label;comboUpper.appendChild(b);
+ });
+ if(!comboBase.options.length){comboBase.innerHTML='<option value="">ZIP Import करें</option>';comboUpper.innerHTML='<option value="">ZIP Import करें</option>';return}
+ comboBase.value=[...comboBase.options].some(o=>o.value===baseKeep)?baseKeep:(animationLibrary.walk?'walk':comboBase.options[0].value);
+ comboUpper.value=[...comboUpper.options].some(o=>o.value===upperKeep)?upperKeep:(animationLibrary.talktwo?'talktwo':animationLibrary.talkone?'talkone':animationLibrary.wave?'wave':comboUpper.options[0].value);
+}
+function upperBodyClip(source){
+ const clip=source.clone();
+ const upper=/spine|neck|head|shoulder|arm|forearm|hand|finger|clavicle/i;
+ clip.tracks=clip.tracks.filter(t=>{
+  const dot=t.name.lastIndexOf('.');
+  return dot>0&&upper.test(t.name.slice(0,dot));
+ });
+ return clip;
+}
+function playCombinedMotion(){
+ if(!mixer||!modelRoot){comboStatus.textContent='पहले Remy मॉडल लोड करें।';return}
+ const base=animationLibrary[comboBase.value]?.clip,upperSource=animationLibrary[comboUpper.value]?.clip;
+ if(!base||!upperSource){comboStatus.textContent='दोनों Motion चुनें।';return}
+ const upper=upperBodyClip(upperSource);
+ if(!upper.tracks.length){comboStatus.textContent='Upper Body के लिए matching tracks नहीं मिले। दूसरी Talk/Wave Motion चुनें।';return}
+ mixer.stopAllAction();
+ comboBaseAction=mixer.clipAction(base);comboBaseAction.reset();comboBaseAction.setEffectiveWeight(1);comboBaseAction.setLoop(THREE.LoopRepeat,Infinity);comboBaseAction.play();
+ comboUpperAction=mixer.clipAction(upper);comboUpperAction.reset();comboUpperAction.setEffectiveWeight(1);comboUpperAction.setLoop(THREE.LoopRepeat,Infinity);comboUpperAction.play();
+ activeAction=comboBaseAction;
+ comboStatus.textContent='दोनों साथ चल रहे हैं: '+(animationLabels[comboBase.value]||comboBase.value)+' + '+(animationLabels[comboUpper.value]||comboUpper.value)+' · Upper tracks: '+upper.tracks.length;
+}
+document.querySelector('#playCombo').onclick=playCombinedMotion;
+document.querySelector('#stopCombo').onclick=()=>{if(mixer)mixer.stopAllAction();comboStatus.textContent='Combined Motion रोक दी गई।'};
 function refreshStoryChoices(){
+ refreshComboChoices();
  if(!storyActionSelect)return;
  const keep=storyActionSelect.value;storyActionSelect.innerHTML='';
  Object.keys(animationLibrary).forEach(key=>{const o=document.createElement('option');o.value='lib:'+key;o.textContent=animationLabels[key]||key;storyActionSelect.appendChild(o)});
