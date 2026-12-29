@@ -521,23 +521,22 @@ function waitForMainModel(timeoutMs=120000){
  });
 }
 (async()=>{
- const status=document.querySelector('#modelStatus');
- const modelRestored=await restoreStudioFile('modelFile','mainModel');
- if(modelRestored){
-  status.textContent='पिछला Remy मॉडल Restore हो रहा है…';
-  const ready=await waitForMainModel();
-  if(ready){
-   status.textContent='Remy Restore हो गया। अब Motion ZIP Import हो रही है…';
-   const zipRestored=await restoreStudioFile('animationZipFile','motionZip');
-   if(zipRestored)document.querySelector('#animationZipStatus').textContent='पिछली Animation ZIP अपने आप Import हो रही है…';
-  }else{
-   status.textContent='Remy मॉडल Restore नहीं हो पाया। एक बार Remy.fbx चुनें; फिर ZIP अपने आप Import होगी।';
-  }
- }else{
-  // If no saved model exists, don't attempt ZIP import because it requires the Remy rig.
-  document.querySelector('#animationZipStatus').textContent='पहले Remy.fbx अपलोड करें; उसके बाद ZIP चुनें।';
- }
- await restoreStudioFile('modelFile2','secondModel');
+ // Remove the previously saved character uploads so the user can upload fresh models.
+ // Keep the saved motion ZIP untouched.
+ try{
+  const db=await studioDB;
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('uploads','readwrite');
+   tx.objectStore('uploads').delete('mainModel');
+   tx.objectStore('uploads').delete('secondModel');
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error);
+  });
+ }catch(err){console.warn('Could not clear saved character uploads',err);}
+ demo.visible=false;
+ document.querySelector('#modelStatus').textContent='पुराना कैरेक्टर हटाया गया। नया FBX / GLB / GLTF अपलोड करें।';
+ document.querySelector('#modelStatus2').textContent='दूसरा कैरेक्टर वैकल्पिक है।';
+ document.querySelector('#animationZipStatus').textContent='Animation ZIP सुरक्षित है। नया Remy अपलोड करने के बाद ZIP फिर चुनें।';
 })();
 </script>
 </body></html>
