@@ -263,13 +263,20 @@ function startStoryClip(item){
   if(item.key.startsWith('lib:'))animSel.value=item.key.slice(4);
   else if(item.key.startsWith('base:'))animSel.value=String(Number(item.key.slice(5)));
  }
- // Fade the outgoing action(s) while fading in the next action(s).
- next.forEach(action=>{
+ // Cross-fade with time-warping: match the outgoing and incoming clip
+ // playback rates during the overlap instead of simply fading their weights.
+ next.forEach((action,index)=>{
   action.reset();action.enabled=true;action.setEffectiveTimeScale(1);
   action.setEffectiveWeight(1);action.setLoop(THREE.LoopRepeat,Infinity);
-  action.fadeIn(STORY_FADE_SECONDS);action.play();
+  if(index===0&&previous.length){
+   action.crossFadeFrom(previous[0],STORY_FADE_SECONDS,true);
+  }else{
+   action.fadeIn(STORY_FADE_SECONDS);
+  }
+  action.play();
  });
- previous.forEach(action=>action.fadeOut(STORY_FADE_SECONDS));
+ // In Combined Motion, fade any second outgoing layer as well.
+ previous.slice(1).forEach(action=>action.fadeOut(STORY_FADE_SECONDS));
  storyActiveActions=next;
  return clipInfo;
 }
