@@ -82,9 +82,18 @@ function keepModelAboveFloor(root){
  const baseY=root.userData.groundBaseY??root.position.y;
  root.position.y=baseY;
  root.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(root);
- if(Number.isFinite(bounds.min.y)&&bounds.min.y<0.015)root.position.y=baseY+(0.015-bounds.min.y);
+ // SkinnedMesh geometry bounds are not automatically refreshed after bones move.
+ // Recompute each animated mesh's deformed bounds before testing floor contact.
+ root.traverse(obj=>{
+  if(obj.isSkinnedMesh&&typeof obj.computeBoundingBox==='function')obj.computeBoundingBox();
+  if(obj.isSkinnedMesh&&typeof obj.computeBoundingSphere==='function')obj.computeBoundingSphere();
+ });
  root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root,true);
+ if(Number.isFinite(bounds.min.y)&&bounds.min.y<0.015){
+  root.position.y+=0.015-bounds.min.y;
+  root.updateMatrixWorld(true);
+ }
 }
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(mixer2)mixer2.update(dt);if(modelRoot)keepModelAboveFloor(modelRoot);if(modelRoot2)keepModelAboveFloor(modelRoot2);if(!modelRoot){demo.position.y=.04*Math.sin(performance.now()*.002);demo.rotation.y=.08*Math.sin(performance.now()*.0007)}controls.update();renderer.render(scene,camera)}frame();
 function setCamera(wide=false){camera.position.set(0,wide?3.1:2.2,wide?8.5:6.5);controls.target.set(0,1.15,0);controls.update()}
